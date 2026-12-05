@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>영단어 퀴즈</title>
+<meta name="theme-color" content="#4f6bff">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="영단어">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f2f5; --card:#fff; --text:#1a1a2e; --sub:#888; --line:#e3e5ea;
+  --blue:#4f6bff; --blue-soft:#eef1ff;
+  --ok:#16a34a; --ok-soft:#dcfce7; --bad:#dc2626; --bad-soft:#fee2e2; --star:#f59e0b;
+}
+body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:16px;-webkit-tap-highlight-color:transparent;word-break:keep-all}
+.wrap{max-width:480px;margin:0 auto}
+.hidden{display:none !important}
+
+/* 맨 위 */
+.top{display:flex;align-items:center;gap:10px;margin:4px 0 16px}
+.home{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#fff;text-decoration:none;color:var(--text);font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h1{font-size:20px;font-weight:900}
+/* 홈 화면 앱으로 열었을 때는 전체 첫 화면으로 가는 버튼을 숨겨요 */
+.share-qr{background:none;box-shadow:none;padding:0;margin:22px 0 8px;text-align:center;font-size:13px;color:#888}
+.share-qr summary{cursor:pointer;font-size:13.5px;font-weight:700;color:#888;list-style:none}
+.share-qr summary::-webkit-details-marker{display:none}
+.share-qr img{display:block;width:160px;height:160px;margin:12px auto 6px;border-radius:12px;border:1px solid #e3e5ea;image-rendering:pixelated}
+.share-qr a{color:inherit;word-break:break-all}
+
+/* 공통 */
+.panel{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.row{display:flex;gap:8px}
+.row > *{flex:1}
+.center{text-align:center}
+.big{font-size:18px;font-weight:800}
+.sub{font-size:13px;color:var(--sub);line-height:1.5;margin-bottom:10px}
+.tip{font-size:12.5px;color:var(--sub);text-align:center;margin-top:12px;line-height:1.5}
+.empty{text-align:center;color:var(--sub);padding:30px 0}
+select,input:not([type]),input[type=text],textarea{font:inherit;font-size:15px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--text);width:100%}
+textarea{resize:vertical;line-height:1.5}
+.btn{font:inherit;font-size:15px;font-weight:700;border:none;border-radius:12px;padding:12px 14px;background:#e9ebf0;color:var(--text);cursor:pointer}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.small{flex:0 0 auto;padding:10px 12px;font-size:14px}
+.btn.wide{width:100%;margin-top:14px}
+.btn:disabled{opacity:.4;pointer-events:none}
+.icon{font:inherit;border:none;background:none;font-size:20px;cursor:pointer;width:36px;height:36px;border-radius:10px;flex:0 0 auto}
+.icon:hover{background:#f2f3f6}
+
+/* 영→뜻 / 뜻→영 같은 선택 버튼 */
+.seg{display:flex;background:#eef0f4;border-radius:12px;padding:4px;margin-top:10px}
+.seg button{flex:1;font:inherit;font-size:14px;font-weight:700;border:none;background:none;padding:9px;border-radius:9px;color:var(--sub);cursor:pointer}
+.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* 탭 */
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;font:inherit;font-size:15px;font-weight:800;border:none;border-radius:12px;padding:11px 6px;background:transparent;color:var(--sub);cursor:pointer}
+.tabs button.on{background:var(--text);color:#fff}
+.badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px}
+.badge.zero{display:none}
+
+/* 카드 */
+.progress-text{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--sub);font-weight:700;margin:0 4px 8px}
+.chk{display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.chk input{width:16px;height:16px;accent-color:var(--blue)}
+.flash{position:relative;background:var(--card);border-radius:20px;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px 20px 32px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.08);cursor:pointer;user-select:none;margin-bottom:12px}
+.card-front{font-size:34px;font-weight:900;word-break:keep-all;overflow-wrap:anywhere}
+.card-back{font-size:22px;font-weight:700;color:var(--blue);margin-top:14px;opacity:0;transform:translateY(6px);transition:.2s;word-break:keep-all}
+.card-back.show{opacity:1;transform:none}
+.hint{position:absolute;bottom:12px;font-size:13px;color:#bbb}
+.flash .speak{position:absolute;top:10px;left:10px}
+.flash .star{position:absolute;top:10px;right:10px;color:#ccc;font-size:24px}
+.flash .star.on{color:var(--star)}
+
+/* 퀴즈 */
+.bar{height:6px;background:#e3e5ea;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.bar div{height:100%;width:0;background:var(--blue);transition:width .3s}
+.quiz-q{cursor:default;min-height:150px}
+.choices{display:grid;gap:8px}
+.choice{font:inherit;font-size:16px;font-weight:600;text-align:left;border:2px solid transparent;background:#fff;border-radius:14px;padding:14px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06);display:flex;align-items:center;gap:10px;color:var(--text)}
+.choice .num{flex:0 0 24px;height:24px;border-radius:50%;background:#eef0f4;font-size:13px;font-weight:800;display:grid;place-items:center;color:var(--sub)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}
+.choice.bad{border-color:var(--bad);background:var(--bad-soft)}
+.result-emoji{font-size:56px;margin-bottom:6px}
+
+/* 단어 목록 (오답노트, 결과) */
+.wordlist{list-style:none;margin:14px 0}
+.wordlist li{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:10px;margin-bottom:6px;box-shadow:0 1px 3px rgba(0,0,0,.05);text-align:left}
+#resWrong li{background:#f7f8fa;box-shadow:none}
+.wl-text{flex:1;min-width:0}
+.wl-text b{display:block;font-size:16px}
+.wl-text span{font-size:14px;color:var(--sub)}
+.cnt{font-size:12px;font-weight:800;color:var(--bad);background:var(--bad-soft);padding:2px 8px;border-radius:10px;white-space:nowrap}
+
+/* 공유 링크로 받은 단어장 */
+.banner{background:var(--blue-soft);border:1.5px solid var(--blue);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.5}
+.banner .row{margin-top:10px}
+
+/* 단어장 관리 창 */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:#fff;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 16px 24px}
+@media (min-width:600px){ .modal{align-items:center} .sheet{border-radius:20px} }
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sheet h2{font-size:18px;font-weight:900}
+.sheet h3{font-size:15px;font-weight:800;margin:16px 0 8px}
+.sheet input,.sheet textarea{margin-bottom:8px}
+.decklist{list-style:none;margin-bottom:10px}
+.decklist li{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.decklist li.empty{display:block;border:none;padding:10px 0;font-size:14px}
+.decklist .dn{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.decklist .dn small{color:var(--sub);font-weight:500;margin-left:4px}
+.decklist button{font:inherit;font-size:13px;font-weight:700;border:none;border-radius:8px;padding:6px 9px;background:#eef0f4;cursor:pointer;color:var(--text);flex:0 0 auto}
+.decklist .share{background:var(--blue-soft);color:var(--blue)}
+.decklist .del{color:var(--bad)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:rgba(26,26,46,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>📖 영단어 퀴즈</h1>
+  </header>
+
+  <!-- 공유 링크로 들어왔을 때 -->
+  <div id="importBanner" class="banner hidden">
+    <div>📥 <b id="importName"></b> 단어장(<span id="importCount"></span>개)을 받았어요.</div>
+    <div class="row">
+      <button id="importYes" class="btn primary small">내 단어장에 저장</button>
+      <button id="importNo" class="btn small">닫기</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <select id="deckSelect" aria-label="단어장 선택"></select>
+      <button id="manageBtn" class="btn small">단어장 관리</button>
+    </div>
+    <div class="seg" id="dirSeg">
+      <button data-dir="en">영어 → 뜻</button>
+      <button data-dir="ko">뜻 → 영어</button>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button data-tab="card">카드</button>
+    <button data-tab="quiz">퀴즈</button>
+    <button data-tab="wrong">오답노트 <span id="wrongCount" class="badge zero">0</span></button>
+  </nav>
+
+  <!-- 카드 -->
+  <section id="tab-card">
+    <div class="progress-text">
+      <span id="cardPos"></span>
+      <label class="chk"><input type="checkbox" id="shuffleChk"> 섞기</label>
+    </div>
+    <div class="flash" id="flash">
+      <button class="icon speak" id="cardSpeak" title="발음 듣기">🔊</button>
+      <button class="icon star" id="cardStar" title="오답노트에 저장">☆</button>
+      <div class="card-front" id="cardFront"></div>
+      <div class="card-back" id="cardBack"></div>
+      <div class="hint" id="cardHint"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="prevBtn">◀ 이전</button>
+      <button class="btn primary" id="flipBtn">뜻 보기</button>
+      <button class="btn" id="nextBtn">다음 ▶</button>
+    </div>
+    <p class="tip">💡 키보드: ← → 넘기기 · 스페이스바 뒤집기<br>헷갈리는 단어는 ☆을 눌러 오답노트에 모아두세요</p>
+  </section>
+
+  <!-- 퀴즈 -->
+  <section id="tab-quiz" class="hidden">
+    <div id="quizSetup" class="panel center">
+      <p class="big">몇 문제 풀까요?</p>
+      <div class="seg" id="countSeg">
+        <button data-n="10">10문제</button>
+        <button data-n="20">20문제</button>
+        <button data-n="0">전체</button>
+      </div>
+      <button class="btn primary wide" id="quizStart">시작하기</button>
+    </div>
+
+    <div id="quizPlay" class="hidden">
+      <div class="progress-text"><span id="quizPos"></span><span id="quizScore"></span></div>
+      <div class="bar"><div id="quizBar"></div></div>
+      <div class="flash quiz-q">
+        <button class="icon speak" id="quizSpeak" title="발음 듣기">🔊</button>
+        <div class="card-front" id="quizQ"></div>
+      </div>
+      <div class="choices" id="choices"></div>
+      <p class="tip">💡 키보드 1~4로도 고를 수 있어요</p>
+    </div>
+
+    <div id="quizResult" class="panel center hidden">
+      <div class="result-emoji" id="resEmoji"></div>
+      <p class="big" id="resText"></p>
+      <ul class="wordlist" id="resWrong"></ul>
+      <div class="row">
+        <button class="btn" id="retryWrong">틀린 것만 다시</button>
+        <button class="btn primary" id="retryAll">처음부터 다시</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 오답노트 -->
+  <section id="tab-wrong" class="hidden">
+    <div class="panel">
+      <p class="sub">퀴즈에서 틀린 단어와 ☆ 표시한 단어가 여기 모여요.<br>"오답만 퀴즈 풀기"에서 맞히면 목록에서 빠져요.</p>
+      <div class="row">
+        <button class="btn primary" id="wrongQuiz">오답만 퀴즈 풀기</button>
+        <button class="btn" id="wrongClear">전체 지우기</button>
+      </div>
+    </div>
+    <ul class="wordlist" id="wrongList"></ul>
+    <p class="empty hidden" id="wrongEmpty">오답노트가 비어 있어요 🎉</p>
+  </section>
+
+  <details class="share-qr">
+    <summary>📱 친구에게 이 사이트 보내기 (QR코드)</summary>
+    <img src="qr.png" alt="이 사이트 QR코드">
+    <a href="https://leeminho811.github.io/english-vocab/">leeminho811.github.io/english-vocab/</a>
+  </details>
+</div>
+
+<!-- 단어장 관리 창 -->
+<div class="modal hidden" id="modal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>단어장 관리</h2>
+      <button class="icon" id="modalClose" aria-label="닫기">✕</button>
+    </div>
+
+    <h3 id="formTitle">새 단어장 만들기</h3>
+    <input id="deckName" maxlength="50" placeholder="단어장 이름 (예: 2학기 기말 영어 범위)">
+    <textarea id="deckText" rows="8" placeholder="한 줄에 단어 하나씩 적어요&#10;achieve 성취하다&#10;obtain - 얻다, 획득하다&#10;&#10;엑셀이나 구글 시트에서 [영어 | 뜻] 두 칸을 복사해서 붙여 넣어도 돼요"></textarea>
+    <div class="row">
+      <button class="btn primary" id="deckSave">저장</button>
+      <button class="btn hidden" id="deckCancelEdit">수정 취소</button>
+    </div>
+
+    <h3>내 단어장</h3>
+    <ul class="decklist" id="deckList"></ul>
+    <p class="sub">🔗 <b>공유</b>를 누르면 링크가 복사돼요. 반 단톡방에 올리면 친구들이 눌러서 같은 단어장을 바로 받을 수 있어요.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="words.js"></script>
+<script>
+// ===================== 저장 (브라우저에 저장, 내 폰/컴퓨터에만 남아요) =====================
+function load(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+}
+
+let customDecks = load("vocab_custom", []);   // 내가 만든 단어장
+let wrongs = load("vocab_wrong", []);         // 오답노트 [{ w: 영어, m: 뜻, n: 틀린 횟수 }]
+const settings = Object.assign({ deck: "verb", dir: "en", count: 10 }, load("vocab_settings", {}));
+
+let dir = settings.dir;           // "en" = 영어 보고 뜻 맞히기, "ko" = 뜻 보고 영어 맞히기
+let currentDeck = null;
+let currentTab = "card";
+
+// ===================== 작은 도구들 =====================
+const $ = (id) => document.getElementById(id);
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function allDecks() { return BUILTIN_DECKS.concat(customDecks); }
+function findDeck(id) { return allDecks().find((d) => d.id === id); }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+// 발음 듣기 (브라우저에 들어있는 음성 기능 사용)
+function speak(word) {
+  if (!("speechSynthesis" in window)) { toast("이 브라우저는 발음 듣기를 지원하지 않아요"); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(word);
+  u.lang = "en-US";
+  u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+
+// "명백한" 과 "명백한, 겉보기의" 처럼 뜻이 겹치면 보기로 내면 안 돼요
+function meaningParts(m) { return m.split(",").map((s) => s.trim()).filter(Boolean); }
+function overlaps(a, b) {
+  const pb = meaningParts(b);
+  return meaningParts(a).some((x) => pb.includes(x));
+}
+
+// ===================== 단어장 고르기 =====================
+function renderDeckSelect() {
+  const sel = $("deckSelect");
+  sel.innerHTML = "";
+  const g1 = document.createElement("optgroup");
+  g1.label = "기본 단어장";
+  BUILTIN_DECKS.forEach((d) => g1.appendChild(new Option(`${d.name} (${d.words.length})`, d.id)));
+  sel.appendChild(g1);
+  if (customDecks.length) {
+    const g2 = document.createElement("optgroup");
+    g2.label = "내 단어장";
+    customDecks.forEach((d) => g2.appendChild(new Option(`${d.name} (${d.words.length})`, d.id)));
+    sel.appendChild(g2);
+  }
+  sel.value = currentDeck.id;
+}
+
+function selectDeck(id) {
+  currentDeck = findDeck(id) || BUILTIN_DECKS[0];
+  settings.deck = currentDeck.id;
+  save("vocab_settings", settings);
+  renderDeckSelect();
+  resetCards();
+  showQuizPart("setup");
+}
+
+function setDir(d) {
+  dir = d;
+  settings.dir = d;
+  save("vocab_settings", settings);
+  document.querySelectorAll("#dirSeg button").forEach((b) => b.classList.toggle("on", b.dataset.dir === d));
+  renderCard();
+  if (quiz && !$("quizPlay").classList.contains("hidden")) renderQuestion();
+}
+
+// ===================== 탭 =====================
+function showTab(name) {
+  currentTab = name;
+  ["card", "quiz", "wrong"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== name));
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  if (name === "wrong") renderWrongList();
+}
+
+// ===================== 카드 =====================
+let order = [];      // 카드 순서 (섞기 하면 바뀜)
+let pos = 0;         // 지금 몇 번째 카드인지
+let revealed = false;
+
+function resetCards() {
+  const idx = currentDeck.words.map((_, i) => i);
+  order = $("shuffleChk").checked ? shuffle(idx) : idx;
+  pos = 0;
+  renderCard();
+}
+
+function renderCard() {
+  if (!order.length) return;
+  const [w, m] = currentDeck.words[order[pos]];
+  revealed = false;
+  $("cardFront").textContent = dir === "en" ? w : m;
+  $("cardBack").textContent = dir === "en" ? m : w;
+  $("cardBack").classList.remove("show");
+  $("cardHint").classList.remove("hidden");
+  $("cardHint").textContent = dir === "en" ? "눌러서 뜻 보기" : "눌러서 영어 보기";
+  $("flipBtn").textContent = dir === "en" ? "뜻 보기" : "영어 보기";
+  $("cardPos").textContent = `${pos + 1} / ${order.length}`;
+  const starred = isWrong(w, m);
+  $("cardStar").textContent = starred ? "★" : "☆";
+  $("cardStar").classList.toggle("on", starred);
+}
+
+function flip() {
+  revealed = !revealed;
+  $("cardBack").classList.toggle("show", revealed);
+  $("cardHint").classList.toggle("hidden", revealed);
+}
+
+function move(step) {
+  pos = (pos + step + order.length) % order.length;
+  renderCard();
+}
+
+function currentCardWord() { return currentDeck.words[order[pos]]; }
+
+// ===================== 오답노트 =====================
+function wrongIndex(w, m) { return wrongs.findIndex((x) => x.w === w && x.m === m); }
+function isWrong(w, m) { return wrongIndex(w, m) !== -1; }
+
+function addWrong(w, m) {
+  const i = wrongIndex(w, m);
+  if (i === -1) wrongs.unshift({ w, m, n: 1 });
+  else wrongs[i].n++;
+  save("vocab_wrong", wrongs);
+  renderWrongCount();
+}
+function removeWrong(w, m) {
+  const i = wrongIndex(w, m);
+  if (i === -1) return;
+  wrongs.splice(i, 1);
+  save("vocab_wrong", wrongs);
+  renderWrongCount();
+}
+
+function renderWrongCount() {
+  const b = $("wrongCount");
+  b.textContent = wrongs.length;
+  b.classList.toggle("zero", wrongs.length === 0);
+}
+
+function wordRow(w, m, extraHtml) {
+  const li = document.createElement("li");
+  li.innerHTML = `<button class="icon speak" title="발음 듣기">🔊</button>
+    <div class="wl-text"><b>${escapeHtml(w)}</b><span>${escapeHtml(m)}</span></div>${extraHtml || ""}`;
+  li.querySelector(".speak").onclick = () => speak(w);
+  return li;
+}
+
+function renderWrongList() {
+  const ul = $("wrongList");
+  ul.innerHTML = "";
+  $("wrongEmpty").classList.toggle("hidden", wrongs.length > 0);
+  $("wrongQuiz").disabled = wrongs.length === 0;
+  $("wrongClear").disabled = wrongs.length === 0;
+  wrongs.forEach((x) => {
+    const li = wordRow(x.w, x.m, `<span class="cnt">${x.n}회</span><button class="icon del" title="지우기">✕</button>`);
+    li.querySelector(".del").onclick = () => { removeWrong(x.w, x.m); renderWrongList(); renderCard(); };
+    ul.appendChild(li);
+  });
+}
+
+// ===================== 퀴즈 =====================
+let quiz = null;
+// quiz = { items, i, score, wrong, basePool, removeOnCorrect, answer, locked }
+
+function showQuizPart(part) {
+  $("quizSetup").classList.toggle("hidden", part !== "setup");
+  $("quizPlay").classList.toggle("hidden", part !== "play");
+  $("quizResult").classList.toggle("hidden", part !== "result");
+  if (part === "setup") quiz = null;
+}
+
+function setCount(n) {
+  settings.count = n;
+  save("vocab_settings", settings);
+  document.querySelectorAll("#countSeg button").forEach((b) => b.classList.toggle("on", Number(b.dataset.n) === n));
+}
+
+function startQuiz(items, opts) {
+  if (!items.length) { toast("문제로 낼 단어가 없어요"); return; }
+  quiz = {
+    items,
+    i: 0,
+    score: 0,
+    wrong: [],
+    basePool: opts.basePool,
+    removeOnCorrect: !!opts.removeOnCorrect,
+    answer: null,
+    locked: false,
+  };
+  showTab("quiz");
+  showQuizPart("play");
+  renderQuestion();
+}
+
+function quizFromDeck() {
+  let items = shuffle(currentDeck.words);
+  if (settings.count > 0) items = items.slice(0, settings.count);
+  startQuiz(items, { basePool: currentDeck.words });
+}
+
+function quizFromWrongs() {
+  const items = shuffle(wrongs.map((x) => [x.w, x.m]));
+  startQuiz(items, { basePool: items, removeOnCorrect: true });
+}
+
+// 정답 1개 + 오답 보기 3개 만들기
+function makeChoices(item) {
+  const [w, m] = item;
+  const answer = dir === "en" ? m : w;
+  const used = new Set([answer]);
+  const picks = [];
+  function pickFrom(pool) {
+    for (const p of shuffle(pool)) {
+      if (picks.length === 3) return;
+      if (p[0] === w || overlaps(p[1], m)) continue;
+      const text = dir === "en" ? p[1] : p[0];
+      if (used.has(text)) continue;
+      used.add(text);
+      picks.push(text);
+    }
+  }
+  pickFrom(quiz.basePool);
+  if (picks.length < 3) pickFrom(currentDeck.words);                     // 모자라면 지금 단어장에서
+  if (picks.length < 3) pickFrom(allDecks().flatMap((d) => d.words));    // 그래도 모자라면 전체에서
+  return { answer, choices: shuffle([answer, ...picks]) };
+}
+
+function renderQuestion() {
+  const item = quiz.items[quiz.i];
+  const { answer, choices } = makeChoices(item);
+  quiz.answer = answer;
+  quiz.locked = false;
+  $("quizQ").textContent = dir === "en" ? item[0] : item[1];
+  $("quizPos").textContent = `${quiz.i + 1} / ${quiz.items.length}`;
+  $("quizScore").textContent = `맞힌 개수 ${quiz.score}`;
+  $("quizBar").style.width = (quiz.i / quiz.items.length) * 100 + "%";
+
+  const box = $("choices");
+  box.innerHTML = "";
+  choices.forEach((c, k) => {
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.dataset.v = c;
+    b.innerHTML = `<span class="num">${k + 1}</span><span>${escapeHtml(c)}</span>`;
+    b.onclick = () => choose(b);
+    box.appendChild(b);
+  });
+}
+
+function choose(btn) {
+  if (quiz.locked) return;
+  quiz.locked = true;
+  const item = quiz.items[quiz.i];
+  const ok = btn.dataset.v === quiz.answer;
+
+  // 정답은 초록색으로 표시
+  [...$("choices").children].forEach((b) => { if (b.dataset.v === quiz.answer) b.classList.add("ok"); });
+
+  if (ok) {
+    quiz.score++;
+    if (quiz.removeOnCorrect) removeWrong(item[0], item[1]);
+  } else {
+    btn.classList.add("bad");
+    quiz.wrong.push(item);
+    addWrong(item[0], item[1]);
+  }
+  $("quizScore").textContent = `맞힌 개수 ${quiz.score}`;
+
+  // 틀렸을 때는 정답을 볼 시간을 조금 더 줘요
+  setTimeout(nextQuestion, ok ? 700 : 1600);
+}
+
+function nextQuestion() {
+  quiz.i++;
+  if (quiz.i >= quiz.items.length) showResult();
+  else renderQuestion();
+}
+
+function showResult() {
+  const total = quiz.items.length;
+  const pct = Math.round((quiz.score / total) * 100);
+  $("quizBar").style.width = "100%";
+  $("resEmoji").textContent = pct === 100 ? "🏆" : pct >= 80 ? "🎉" : pct >= 50 ? "💪" : "📚";
+  $("resText").textContent = `${total}문제 중 ${quiz.score}개 맞혔어요 (${pct}점)`;
+
+  const ul = $("resWrong");
+  ul.innerHTML = "";
+  quiz.wrong.forEach(([w, m]) => ul.appendChild(wordRow(w, m)));
+  $("retryWrong").disabled = quiz.wrong.length === 0;
+  showQuizPart("result");
+}
+
+// ===================== 내 단어장 만들기 =====================
+// 붙여 넣은 글을 [영어, 뜻] 목록으로 바꿔요
+// 되는 형식: "achieve 성취하다", "achieve - 성취하다", "achieve, 성취하다", 엑셀에서 복사(탭으로 구분)
+function parseWords(text) {
+  const out = [];
+  for (let line of text.split(/\r?\n/)) {
+    line = line.trim();
+    if (!line) continue;
+    let w = "", m = "";
+    if (line.includes("\t")) {
+      const cells = line.split("\t").map((s) => s.trim()).filter(Boolean);
+      w = cells[0] || "";
+      m = cells.slice(1).join(", ");
+    } else {
+      let i = line.search(/[ㄱ-ㅎ가-힣]/);   // 처음 나오는 한글 위치
+      if (i > 0) {
+        while (i > 0 && "(~[".includes(line[i - 1])) i--;   // "(~을) 성취하다" 처럼 괄호로 시작하는 뜻
+        w = line.slice(0, i);
+        m = line.slice(i);
+      } else {
+        const sep = line.match(/\s+-\s+|\s*[:=]\s*|\s*,\s*/);   // 한글이 없으면 기호로 나눠요
+        if (sep) {
+          w = line.slice(0, sep.index);
+          m = line.slice(sep.index + sep[0].length);
+        }
+      }
+    }
+    w = w.replace(/[\s,\-:=]+$/, "").trim();
+    m = m.trim();
+    if (/[ㄱ-ㅎ가-힣]/.test(w)) continue;   // "영어 | 뜻" 같은 제목 줄은 건너뛰어요
+    if (w && m) out.push([w.slice(0, 100), m.slice(0, 200)]);
+  }
+  return out.slice(0, 1000);
+}
+
+let editingId = null;
+
+function openModal() {
+  renderDeckList();
+  $("modal").classList.remove("hidden");
+}
+function closeModal() {
+  $("modal").classList.add("hidden");
+  resetForm();
+}
+function resetForm() {
+  editingId = null;
+  $("deckName").value = "";
+  $("deckText").value = "";
+  $("formTitle").textContent = "새 단어장 만들기";
+  $("deckSave").textContent = "저장";
+  $("deckCancelEdit").classList.add("hidden");
+}
+
+function renderDeckList() {
+  const ul = $("deckList");
+  ul.innerHTML = "";
+  if (!customDecks.length) {
+    ul.innerHTML = '<li class="empty">아직 만든 단어장이 없어요. 위에서 만들어 보세요!</li>';
+    return;
+  }
+  customDecks.forEach((d) => {
+    const li = document.createElement("li");
+    const name = document.createElement("div");
+    name.className = "dn";
+    name.textContent = d.name;
+    const small = document.createElement("small");
+    small.textContent = `${d.words.length}개`;
+    name.appendChild(small);
+    li.appendChild(name);
+
+    const shareBtn = document.createElement("button");
+    shareBtn.className = "share";
+    shareBtn.textContent = "공유";
+    shareBtn.onclick = () => shareDeck(d);
+
+    const editBtn = document.createElement("button");
+    editBtn.textContent = "수정";
+    editBtn.onclick = () => startEdit(d);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "del";
+    delBtn.textContent = "삭제";
+    delBtn.onclick = () => deleteDeck(d);
+
+    li.append(shareBtn, editBtn, delBtn);
+    ul.appendChild(li);
+  });
+}
+
+function saveDeckFromForm() {
+  const name = $("deckName").value.trim() || "내 단어장";
+  const words = parseWords($("deckText").value);
+  if (!words.length) { toast("단어를 한 개 이상 적어주세요"); return; }
+
+  let id = editingId;
+  if (id) {
+    const d = customDecks.find((x) => x.id === id);
+    d.name = name;
+    d.words = words;
+  } else {
+    id = "my_" + Date.now();
+    customDecks.push({ id, name, words });
+  }
+  save("vocab_custom", customDecks);
+  selectDeck(id);
+  toast(`단어 ${words.length}개를 저장했어요`);
+  resetForm();
+  renderDeckList();
+}
+
+function startEdit(d) {
+  editingId = d.id;
+  $("deckName").value = d.name;
+  $("deckText").value = d.words.map(([w, m]) => `${w} - ${m}`).join("\n");
+  $("formTitle").textContent = `'${d.name}' 수정하기`;
+  $("deckSave").textContent = "수정 완료";
+  $("deckCancelEdit").classList.remove("hidden");
+  $("deckName").focus();
+}
+
+function deleteDeck(d) {
+  if (!confirm(`'${d.name}' 단어장을 지울까요?`)) return;
+  customDecks = customDecks.filter((x) => x.id !== d.id);
+  save("vocab_custom", customDecks);
+  if (editingId === d.id) resetForm();
+  selectDeck(currentDeck.id === d.id ? BUILTIN_DECKS[0].id : currentDeck.id);
+  renderDeckList();
+}
+
+// ===================== 공유 링크 =====================
+// 단어장을 글자로 바꿔서 주소 뒤(#d=...)에 붙여요. 서버 없이도 공유돼요.
+function encodeDeck(d) {
+  const bytes = new TextEncoder().encode(JSON.stringify({ n: d.name, w: d.words }));
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeDeck(code) {
+  let s = code.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bytes = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+async function shareDeck(d) {
+  const link = location.href.split("#")[0] + "#d=" + encodeDeck(d);
+  try {
+    await navigator.clipboard.writeText(link);
+    toast("링크를 복사했어요! 단톡방에 붙여 넣으세요");
+  } catch (e) {
+    prompt("아래 링크를 복사하세요", link);
+  }
+}
+
+let pendingImport = null;
+
+function checkImport() {
+  const match = location.hash.match(/^#d=([A-Za-z0-9_-]+)$/);
+  if (!match) return;
+  try {
+    const data = decodeDeck(match[1]);
+    const words = (Array.isArray(data.w) ? data.w : [])
+      .filter((p) => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string" && p[0].trim() && p[1].trim())
+      .slice(0, 1000)
+      .map((p) => [p[0].trim().slice(0, 100), p[1].trim().slice(0, 200)]);
+    if (!words.length) throw new Error("빈 단어장");
+    pendingImport = { name: String(data.n || "받은 단어장").slice(0, 50), words };
+    $("importName").textContent = `'${pendingImport.name}'`;
+    $("importCount").textContent = words.length;
+    $("importBanner").classList.remove("hidden");
+  } catch (e) {
+    toast("공유 링크가 올바르지 않아요");
+  }
+  // 새로고침해도 다시 안 뜨게 주소에서 지워요
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+}
+
+function acceptImport() {
+  if (!pendingImport) return;
+  // 이름이 같은 단어장이 있으면 새 내용으로 바꿔요 (선생님이 범위를 고쳐서 다시 보낸 경우)
+  let d = customDecks.find((x) => x.name === pendingImport.name);
+  if (d) d.words = pendingImport.words;
+  else {
+    d = { id: "my_" + Date.now(), name: pendingImport.name, words: pendingImport.words };
+    customDecks.push(d);
+  }
+  save("vocab_custom", customDecks);
+  selectDeck(d.id);
+  toast(`'${d.name}' 단어장을 저장했어요`);
+  pendingImport = null;
+  $("importBanner").classList.add("hidden");
+}
+
+// ===================== 버튼 연결 =====================
+$("deckSelect").onchange = (e) => selectDeck(e.target.value);
+$("manageBtn").onclick = openModal;
+document.querySelectorAll("#dirSeg button").forEach((b) => (b.onclick = () => setDir(b.dataset.dir)));
+document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
+$("flash").onclick = flip;
+$("flipBtn").onclick = flip;
+$("prevBtn").onclick = () => move(-1);
+$("nextBtn").onclick = () => move(1);
+$("shuffleChk").onchange = resetCards;
+$("cardSpeak").onclick = (e) => { e.stopPropagation(); speak(currentCardWord()[0]); };
+$("cardStar").onclick = (e) => {
+  e.stopPropagation();
+  const [w, m] = currentCardWord();
+  if (isWrong(w, m)) { removeWrong(w, m); toast("오답노트에서 뺐어요"); }
+  else { addWrong(w, m); toast("오답노트에 저장했어요"); }
+  renderCard();
+};
+
+document.querySelectorAll("#countSeg button").forEach((b) => (b.onclick = () => setCount(Number(b.dataset.n))));
+$("quizStart").onclick = quizFromDeck;
+$("quizSpeak").onclick = () => speak(quiz.items[quiz.i][0]);
+$("retryWrong").onclick = () => startQuiz(shuffle(quiz.wrong), { basePool: quiz.basePool, removeOnCorrect: quiz.removeOnCorrect });
+$("retryAll").onclick = () => (quiz.removeOnCorrect ? quizFromWrongs() : quizFromDeck());
+
+$("wrongQuiz").onclick = quizFromWrongs;
+$("wrongClear").onclick = () => {
+  if (!confirm("오답노트를 모두 지울까요?")) return;
+  wrongs = [];
+  save("vocab_wrong", wrongs);
+  renderWrongCount();
+  renderWrongList();
+  renderCard();
+};
+
+$("modalClose").onclick = closeModal;
+$("modal").onclick = (e) => { if (e.target.id === "modal") closeModal(); };
+$("deckSave").onclick = saveDeckFromForm;
+$("deckCancelEdit").onclick = resetForm;
+$("importYes").onclick = acceptImport;
+$("importNo").onclick = () => { pendingImport = null; $("importBanner").classList.add("hidden"); };
+
+// 키보드
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, textarea, select")) return;
+  if (!$("modal").classList.contains("hidden")) {
+    if (e.key === "Escape") closeModal();
+    return;
+  }
+  if (currentTab === "card") {
+    if (e.key === "ArrowRight") move(1);
+    else if (e.key === "ArrowLeft") move(-1);
+    else if (e.key === " ") {
+      e.preventDefault();
+      if (document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
+      flip();
+    }
+  } else if (currentTab === "quiz" && quiz && !$("quizPlay").classList.contains("hidden")) {
+    if (/^[1-4]$/.test(e.key)) {
+      const b = $("choices").children[Number(e.key) - 1];
+      if (b) b.click();
+    }
+  }
+});
+
+// ===================== 시작 =====================
+currentDeck = findDeck(settings.deck) || BUILTIN_DECKS[0];
+setCount(settings.count);
+selectDeck(currentDeck.id);
+setDir(dir);
+showTab("card");
+renderWrongCount();
+checkImport();
+</script>
+</body>
+</html>
